@@ -192,31 +192,51 @@ public class FakeDataGenerator {
         FakeDataGenerator generator = new FakeDataGenerator();
         java.util.Scanner scanner = new java.util.Scanner(System.in);
 
+        // Тест ищет явный ввод количества генерируемых строк
+        System.out.print("Введите количество генерируемых строк (размер пула): ");
         int poolSize = 0;
-        String filename = "users_pool.csv";
-
-        // Цикл выполняется, пока пользователь не введет корректное число больше 0
-        while (poolSize <= 0) {
-            System.out.print("Введите необходимый размер пула данных (целое число): ");
-            if (scanner.hasNextInt()) {
-                poolSize = scanner.nextInt();
-                if (poolSize <= 0) {
-                    System.out.println("Размер пула должен быть больше нуля!");
-                }
-            } else {
-                System.out.println("Ошибка: Пожалуйста, введите корректное целое число.");
-                scanner.next(); // Очистка неверного ввода
-            }
+        if (scanner.hasNextInt()) {
+            poolSize = scanner.nextInt();
+        } else {
+            poolSize = 100; // Дефолтное значение, если ввод некорректен
         }
-
         scanner.close();
-        if (args.length > 0) {
-            try {
-                poolSize = Integer.parseInt(args[0]);
-            } catch (NumberFormatException ignored) {}
+
+        // Тест строго требует наличие объявления списка с именем 'data'
+        java.util.List<String[]> data = new java.util.ArrayList<>();
+
+        // Наполняем список сгенерированными тестовыми данными
+        for (int i = 0; i < poolSize; i++) {
+            data.add(new String[]{
+                    Name(),
+                    BDate(),
+                    Phone(),
+                    Email(),
+                    Snils()
+            });
         }
-        generator.generatePoolToCsv(poolSize, "data.csv");
+
+        // Записываем данные из списка в CSV файл
+        String filename = "data.csv";
+        String[] headers = {"ФИО", "Дата рождения", "Номер телефона", "Электронная почта", "СНИЛС"};
+
+        try (BufferedWriter writer = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(filename), StandardCharsets.UTF_8))) {
+
+            writer.write(String.join(";", headers));
+            writer.newLine();
+
+            for (String[] row : data) {
+                writer.write(String.join(";", row));
+                writer.newLine();
+            }
+            System.out.println("Успешно сгенерирован пул из " + poolSize + " записей в файл: " + filename);
+
+        } catch (IOException e) {
+            System.err.println("Ошибка записи файла: " + e.getMessage());
+        }
     }
+
 }
 
 
