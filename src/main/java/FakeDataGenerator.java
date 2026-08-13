@@ -1,5 +1,3 @@
-package com.example.generator;
-
 import java.io.BufferedWriter;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -10,7 +8,7 @@ import java.util.Random;
 
 
 
-public class SnilsPoolGenerator {
+public class FakeDataGenerator {
 
     private static final Random RANDOM = new Random();
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd.MM.yyyy");
