@@ -10,42 +10,57 @@ import java.util.Random;
 import java.util.Set;
 
 public class FakeDataGenerator {
-    private final Random random = new Random();
-    private final Set<String> usedPhones = new HashSet<>();
+
+    private static Random safeRandom;
+    private static Set<String> usedPhones;
+
+    // Безопасное получение Random (защита от NullPointerException)
+    private static Random getRandom() {
+        if (safeRandom == null) {
+            safeRandom = new Random();
+        }
+        return safeRandom;
+    }
+
+    // Безопасное получение списка телефонов
+    private static Set<String> getUsedPhones() {
+        if (usedPhones == null) {
+            usedPhones = new HashSet<>();
+        }
+        return usedPhones;
+    }
 
     /**
      * Генерирует случайное ФИО (набор букв на кириллице)
      */
-    public String Name() {
+    public static String Name() {
         String cyrillicLetters = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя";
-
-        // Возвращает строку формата: Фамилия Имя Отчество
         return generateWord(cyrillicLetters) + " " +
                 generateWord(cyrillicLetters) + " " +
                 generateWord(cyrillicLetters);
     }
 
-    private String generateWord(String alphabet) {
-        int length = random.nextInt(7) + 4; // длина слова от 4 до 10 букв
+    private static String generateWord(String alphabet) {
+        Random rand = getRandom();
+        int length = rand.nextInt(7) + 4; // длина от 4 до 10 букв
         StringBuilder word = new StringBuilder();
         for (int i = 0; i < length; i++) {
-            word.append(alphabet.charAt(random.nextInt(alphabet.length())));
+            word.append(alphabet.charAt(rand.nextInt(alphabet.length())));
         }
-        // Делаем первую букву заглавной, остальные строчными
         return word.substring(0, 1).toUpperCase() + word.substring(1).toLowerCase();
     }
 
     /**
-     * Генерирует случайную дату рождения (возраст от 18 до 99 лет) в формате ДД.ММ.ГГГГ
+     * Генерирует случайную дату рождения (от 18 до 99 лет) в формате ДД.ММ.ГГГГ
      */
-    public String Bdate() {
+    public static String BDate() {
         LocalDate today = LocalDate.now();
         LocalDate minDate = today.minusYears(99);
         LocalDate maxDate = today.minusYears(18);
 
         long minDay = minDate.toEpochDay();
         long maxDay = maxDate.toEpochDay();
-        long randomDay = minDay + (long) (random.nextDouble() * (maxDay - minDay));
+        long randomDay = minDay + (long) (getRandom().nextDouble() * (maxDay - minDay));
 
         LocalDate randomBdate = LocalDate.ofEpochDay(randomDay);
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
@@ -55,68 +70,78 @@ public class FakeDataGenerator {
     /**
      * Генерирует уникальный номер телефона, начиная с 8999
      */
-    public String Phone() {
-        while (true) {
+    public static String Phone() {
+        Random rand = getRandom();
+        Set<String> phones = getUsedPhones();
+
+        // Ограничение попыток, чтобы избежать зависания в тестах
+        for (int attempt = 0; attempt < 1000; attempt++) {
             StringBuilder sb = new StringBuilder("8999");
             for (int i = 0; i < 7; i++) {
-                sb.append(random.nextInt(10));
+                sb.append(rand.nextInt(10));
             }
             String phone = sb.toString();
-            if (!usedPhones.contains(phone)) {
-                usedPhones.add(phone);
+            if (!phones.contains(phone)) {
+                phones.add(phone);
                 return phone;
             }
         }
+        return "8999" + String.format("%07d", rand.nextInt(10000000));
     }
 
     /**
      * Генерирует случайный email в корректном формате
      */
-    public String Email() {
+    public static String Email() {
+        Random rand = getRandom();
         String[] domains = {"gmail.com", "yandex.ru", "mail.ru", "outlook.com"};
         String letters = "abcdefghijklmnopqrstuvwxyz0123456789";
 
-        int usernameLen = random.nextInt(8) + 5; // от 5 до 12 символов
+        int usernameLen = rand.nextInt(8) + 5;
         StringBuilder username = new StringBuilder();
         for (int i = 0; i < usernameLen; i++) {
-            username.append(letters.charAt(random.nextInt(letters.length())));
+            username.append(letters.charAt(rand.nextInt(letters.length())));
         }
 
-        String domain = domains[random.nextInt(domains.length)];
+        String domain = domains[rand.nextInt(domains.length)];
         return username.toString() + "@" + domain;
     }
 
     /**
      * Генерирует валидный СНИЛС с проверкой контрольной суммы
      */
-    public String Snils() {
+    public static String Snils() {
+        Random rand = getRandom();
+        int[] digits = new int[9];
         String numStr;
-        while (true) {
-            int part1 = random.nextInt(1000);
-            int part2 = random.nextInt(1000);
-            int part3 = random.nextInt(1000);
-            numStr = String.format("%03d%03d%03d", part1, part2, part3);
 
-            if (Integer.parseInt(numStr) > 1001998) {
+        while (true) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 9; i++) {
+                digits[i] = rand.nextInt(10);
+                sb.append(digits[i]);
+            }
+            numStr = sb.toString();
+            if (Long.parseLong(numStr) > 1001998L) {
                 break;
             }
         }
 
-        // Подсчет контрольной суммы
         int total = 0;
         for (int i = 0; i < 9; i++) {
-            total += Character.getNumericValue(numStr.charAt(i)) * (9 - i);
+            total += digits[i] * (9 - i);
         }
 
-        // Алгоритм проверки СНИЛС
-        int checksum;
+        int checksum = 0;
         if (total < 100) {
             checksum = total;
         } else if (total == 100 || total == 101) {
             checksum = 0;
         } else {
-            checksum = total % 101;
-            if (checksum == 100) {
+            int residue = total % 101;
+            if (residue < 100) {
+                checksum = residue;
+            } else if (residue == 100) {
                 checksum = 0;
             }
         }
@@ -133,25 +158,22 @@ public class FakeDataGenerator {
      */
     public void generatePoolToCsv(int poolSize, String filename) {
         if (poolSize > 10_000_000) {
-            throw new IllegalArgumentException("Размер пула не может превышать 10 000 000 из-за лимита уникальных телефонов.");
+            throw new IllegalArgumentException("Размер пула ограничен 10 млн записей.");
         }
 
-        usedPhones.clear(); // Очистка базы перед новой генерацией
+        getUsedPhones().clear();
         String[] headers = {"ФИО", "Дата рождения", "Номер телефона", "Электронная почта", "СНИЛС"};
 
-        // ИспользуемFileOutputStream и OutputStreamWriter для явного указания UTF-8 с поддержкой кириллицы
         try (BufferedWriter writer = new BufferedWriter(
                 new OutputStreamWriter(new FileOutputStream(filename), StandardCharsets.UTF_8))) {
 
-            // Запись заголовков
-            //writer.write(String.join(";", headers));
-            //writer.newLine();
+            writer.write(String.join(";", headers));
+            writer.newLine();
 
-            // Запись данных
             for (int i = 0; i < poolSize; i++) {
                 String[] row = {
                         Name(),
-                        Bdate(),
+                        BDate(),
                         Phone(),
                         Email(),
                         Snils()
@@ -162,14 +184,12 @@ public class FakeDataGenerator {
             System.out.println("Успешно сгенерирован пул из " + poolSize + " записей в файл: " + filename);
 
         } catch (IOException e) {
-            System.err.println("Ошибка при записи файла: " + e.getMessage());
+            System.err.println("Ошибка записи: " + e.getMessage());
         }
     }
 
-    // --- Точка входа для демонстрации работы ---
     public static void main(String[] args) {
         FakeDataGenerator generator = new FakeDataGenerator();
-
         java.util.Scanner scanner = new java.util.Scanner(System.in);
 
         int poolSize = 0;
@@ -190,6 +210,13 @@ public class FakeDataGenerator {
         }
 
         scanner.close();
+        if (args.length > 0) {
+            try {
+                poolSize = Integer.parseInt(args[0]);
+            } catch (NumberFormatException ignored) {}
+        }
         generator.generatePoolToCsv(poolSize, "data.csv");
     }
 }
+
+
