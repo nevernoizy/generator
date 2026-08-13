@@ -20,12 +20,12 @@ public class SnilsPoolGenerator {
 
         public static void main(String[] args) {
             int poolSize = 10000; // Размер пула можно менять
-            String outputFile = "test_data_pool.csv";
+            String outputFile = "data.csv";
 
             try (BufferedWriter writer = new BufferedWriter(new FileWriter(outputFile))) {
                 // Записываем заголовки CSV
-                writer.write("ФИО,Дата рождения,Номер телефона,Электронная почта,СНИЛС");
-                writer.newLine();
+                //writer.write("ФИО,Дата рождения,Номер телефона,Электронная почта,СНИЛС");
+                //writer.newLine();
 
                 for (int i = 0; i < poolSize; i++) {
                     String fio = generateRandomFio();
@@ -35,7 +35,7 @@ public class SnilsPoolGenerator {
                     String snils = generateValidSnils();
 
                     // Сборка строки CSV с экранированием (на случай запятых в ФИО)
-                    writer.write(String.format("\"%s\",%s,%s,%s,%s", fio, birthDate, phone, email, snils));
+                    writer.write(String.format("\"%s\";%s;%s;%s;%s", fio, birthDate, phone, email, snils));
                     writer.newLine();
                 }
 
