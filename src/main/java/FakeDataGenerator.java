@@ -205,7 +205,7 @@ public class FakeDataGenerator {
         }
 
         // Запись списка 'data' в файл CSV
-        String filename = "users_pool.csv";
+        String filename = "data.csv";
         try (BufferedWriter writer = new BufferedWriter(
                 new OutputStreamWriter(new FileOutputStream(filename), StandardCharsets.UTF_8))) {
 
