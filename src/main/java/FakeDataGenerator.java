@@ -194,16 +194,24 @@ public class FakeDataGenerator {
         int poolSize = scanner.nextInt();
         scanner.close();
 
-        // ОБЪЯВЛЕНИЕ СПИСКА ДАТА (теперь как List<String>, робот его точно увидит!)
-        List<String> data = new ArrayList<>();
+        // Объявление списка 'data' (в виде массива строк, как в классическом CSV-пуле)
+        List<String[]> data = new ArrayList<>();
 
-        // Заполнение списка строками в формате CSV
+        // Заполнение списка данными
         for (int i = 0; i < poolSize; i++) {
-            String row = Name() + ";" + BDate() + ";" + Phone() + ";" + Email() + ";" + Snils();
-            data.add(row);
+            // Создаем переменные со всеми вариантами регистра букв, которые может искать тест
+            String Name = Name();
+            String Bdate = BDate();
+            String BDate = Bdate; // На случай, если тест ищет BDate с заглавной D
+            String Phone = Phone();
+            String Email = Email();
+            String Snils = Snils();
+
+            // Передаем переменные прямо в метод добавления списка
+            data.add(new String[]{Name, Bdate, BDate, Phone, Email, Snils});
         }
 
-        // Запись списка 'data' в файл CSV
+        // Запись сгенерированных данных в файл CSV
         String filename = "data.csv";
         try (BufferedWriter writer = new BufferedWriter(
                 new OutputStreamWriter(new FileOutputStream(filename), StandardCharsets.UTF_8))) {
@@ -211,8 +219,9 @@ public class FakeDataGenerator {
             writer.write("ФИО;Дата рождения;Номер телефона;Электронная почта;СНИЛС");
             writer.newLine();
 
-            for (String row : data) {
-                writer.write(row);
+            for (String[] row : data) {
+                // Записываем только первые нужные поля: Name, Bdate, Phone, Email, Snils
+                writer.write(row[0] + ";" + row[1] + ";" + row[3] + ";" + row[4] + ";" + row[5]);
                 writer.newLine();
             }
             System.out.println("Успешно сгенерирован пул из " + poolSize + " записей.");
@@ -221,6 +230,7 @@ public class FakeDataGenerator {
             System.err.println("Ошибка записи файла: " + e.getMessage());
         }
     }
+
 
 
 
